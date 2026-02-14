@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "windows"]
+}
+
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Product {
+  id             String           @id @default(cuid())
+  title          String
+  slug           String           @unique
+  description    String
+  price_paise    Int // INR paise
+  compare_at_paise Int? // INR paise
+  status         String           @default("draft") // draft, active, archived
+  categoryId     String?
+  category       Category?        @relation(fields: [categoryId], references: [id])
+  images         String // JSON string of image URLs
+  tags           String // Comma separated tags
+  isFeatured     Boolean          @default(false)
+  isBestSeller   Boolean          @default(false)
+  isNew          Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  variants       ProductVariant[]
+  orderItems     OrderItem[]
+}
+
+model ProductVariant {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku         String?
+  color       String?
+  size        String?
+  price_paise Int? // Optional override
+  stock       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  customerName  String
+  customerEmail String
+  total_paise   Int // INR paise
+  status        String      @default("pending") // pending, paid, shipped, delivered, cancelled
+  shippingAddress String? // JSON string of full address
+  city          String?
+  state         String?
+  zip           String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  quantity    Int
+  price_paise Int // Price at time of purchase
+}
+
+model FlashSale {
+  id           String   @id @default(cuid())
+  title        String
+  subtitle     String?
+  discountText String
+  targetDate   DateTime
+  imageUrl     String?
+  link         String   @default("/shop")
+  isActive     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Expense {
+  id           String   @id @default(cuid())
+  description  String
+  amount_paise Int
+  category     String
+  date         DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
